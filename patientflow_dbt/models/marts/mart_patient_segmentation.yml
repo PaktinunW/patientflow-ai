@@ -1,0 +1,79 @@
+version: 2
+
+models:
+  - name: mart_patient_segmentation
+    description: >
+      Patient-level historical appointment attendance
+      metrics and behavioral segmentation.
+      Supports retrospective operational analytics
+      and patient outreach planning.
+      One row per patient.
+      Full-period historical metrics must not be used
+      directly as prospective machine learning features.
+
+    columns:
+      - name: patient_id
+        description: "Unique patient identifier."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: total_appointments
+        description: "Total scheduled appointments per patient."
+        data_tests:
+          - not_null
+
+      - name: total_no_shows
+        description: "Total missed appointments per patient."
+        data_tests:
+          - not_null
+
+      - name: total_attended
+        description: "Total attended appointments per patient."
+        data_tests:
+          - not_null
+
+      - name: no_show_rate_pct
+        description: >
+          Percentage of scheduled appointments missed
+          by the patient during the observation period.
+        data_tests:
+          - not_null
+
+      - name: avg_waiting_days
+        description: >
+          Average number of calendar days between
+          appointment booking and scheduled appointment date.
+        data_tests:
+          - not_null
+
+      - name: first_appointment_date
+        description: >
+          Earliest scheduled appointment date for the
+          patient within the observation period.
+        data_tests:
+          - not_null
+
+      - name: last_appointment_date
+        description: >
+          Latest scheduled appointment date for the
+          patient within the observation period.
+        data_tests:
+          - not_null
+
+      - name: patient_segment
+        description: >
+          Historical appointment attendance segment
+          based on observed appointment history.
+          Intended to support patient outreach,
+          not restrict access to medical care.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Limited History
+                  - Consistent Attendance
+                  - Low No-Show
+                  - Moderate No-Show
+                  - High No-Show

@@ -1,0 +1,216 @@
+version: 2
+
+models:
+  - name: int_appointment_features
+
+    description: >
+      Appointment-level feature engineering model
+      supporting healthcare operational analytics
+      and patient no-show prediction.
+
+      This model retains standardized appointment
+      attributes from the staging layer and creates
+      eight derived features covering scheduling,
+      demographic segmentation, and selected
+      chronic health conditions.
+
+      Not all retained columns are eligible for
+      booking-time machine learning prediction.
+      Feature availability, potential data leakage,
+      and fairness risks must be evaluated separately.
+
+    columns:
+      - name: appointment_id
+        description: >
+          Unique appointment identifier used for
+          reconciliation and record tracking.
+          Excluded from direct ML predictors.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: patient_id
+        description: >
+          Patient identifier used for grouping,
+          patient overlap analysis, and model
+          generalizability evaluation.
+          Excluded from direct ML predictors.
+        data_tests:
+          - not_null
+
+      - name: gender
+        description: >
+          Recorded patient gender inherited from
+          the staging layer. Booking-time availability
+          is unverified. Requires fairness assessment.
+
+      - name: scheduled_at
+        description: >
+          Appointment booking timestamp representing
+          the intended booking-time prediction reference.
+          Source timezone is unverified.
+
+      - name: appointment_date
+        description: >
+          Scheduled appointment date used to derive
+          scheduling-related features and temporal
+          dataset partitions.
+
+      - name: age
+        description: >
+          Recorded patient age in years.
+          Age measurement reference date is unverified.
+
+      - name: neighbourhood
+        description: >
+          Source-recorded neighbourhood associated
+          with the appointment. Geographic meaning
+          and booking-time availability are unverified.
+
+      - name: scholarship
+        description: >
+          Recorded social assistance program
+          participation indicator.
+          Booking-time availability is unverified.
+
+      - name: hypertension
+        description: >
+          Recorded hypertension indicator.
+          Clinical recording time is unverified.
+
+      - name: diabetes
+        description: >
+          Recorded diabetes indicator.
+          Clinical recording time is unverified.
+
+      - name: alcoholism
+        description: >
+          Source-recorded alcoholism indicator.
+          Clinical definition and recording time
+          require verification.
+
+      - name: handicap
+        description: >
+          Source-recorded numeric disability-related
+          attribute. Original numeric coding is retained.
+          Category meaning and recording time
+          are unverified.
+
+      - name: sms_received
+        description: >
+          Recorded SMS reminder receipt indicator.
+          Retained for operational analytics but
+          excluded from booking-time ML predictors
+          because reminder timing is unverified.
+
+      - name: no_show_flag
+        description: >
+          Binary appointment attendance outcome.
+          1 indicates a missed appointment.
+          0 indicates an attended appointment.
+          Used as the ML target, never as a predictor.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+      - name: waiting_days
+        description: >
+          Number of calendar days between the
+          appointment booking date and scheduled
+          appointment date.
+
+          Calculated using Snowflake DATEDIFF with
+          day-level granularity.
+
+          Expected to be available at booking time
+          if the recorded appointment date reflects
+          the original booking information.
+        data_tests:
+          - not_null
+
+      - name: age_group
+        description: >
+          Derived demographic age category.
+
+          Categories are 0-17, 18-34, 35-49,
+          50-64, and 65+.
+
+          Booking-time availability depends on
+          the reference date of the original age
+          measurement. Requires fairness assessment.
+
+      - name: appointment_weekday
+        description: >
+          Abbreviated weekday of the scheduled
+          appointment date, derived using DAYNAME.
+
+          Expected to be available at booking time
+          if the appointment date is known.
+
+      - name: appointment_month
+        description: >
+          Numeric calendar month of the scheduled
+          appointment date, ranging from 1 to 12.
+
+          Expected to be available at booking time
+          if the appointment date is known.
+
+      - name: scheduled_hour
+        description: >
+          Hour of the appointment booking timestamp,
+          ranging from 0 to 23.
+
+          Represents booking hour, not the actual
+          appointment hour.
+
+          Expected to be available at booking time.
+          Source timezone is unverified.
+
+      - name: same_day_appointment
+        description: >
+          Binary indicator identifying whether the
+          booking date equals the appointment date.
+
+          1 indicates a same-day appointment.
+          0 indicates an appointment on a different date.
+
+          Expected to be available at booking time
+          if the original appointment date is preserved.
+
+      - name: chronic_condition_count
+        description: >
+          Derived count of two selected recorded
+          chronic conditions: hypertension and diabetes.
+
+          Calculated by adding the hypertension
+          and diabetes indicators.
+
+          Expected values are 0, 1, and 2 when
+          both source indicators are valid binary values.
+
+          Does not represent the total number of
+          all patient chronic conditions.
+
+          Booking-time clinical data availability
+          is unverified.
+
+      - name: has_chronic_condition
+        description: >
+          Derived binary indicator representing
+          the presence of recorded hypertension
+          or diabetes.
+
+          1 indicates at least one of these conditions.
+          0 indicates neither condition is recorded
+          as present.
+          NULL indicates an unresolved condition status
+          under the implemented CASE logic.
+
+          Does not represent the presence of all
+          possible chronic diseases.
+
+          Booking-time clinical data availability
+          is unverified.

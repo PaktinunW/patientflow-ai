@@ -1,0 +1,206 @@
+version: 2
+
+models:
+  - name: mart_ml_training_dataset
+    description: >
+      Appointment-level dataset for machine learning
+      and patient no-show prediction.
+
+      The intended prediction reference is appointment
+      booking time.
+
+      Candidate predictors include demographic,
+      health-related, and scheduling features.
+
+      Patient identifiers and raw temporal metadata
+      are retained for traceability, temporal splitting,
+      and evaluation rather than direct prediction.
+
+      SMS receipt and full-dataset patient segmentation
+      are excluded to reduce potential data leakage.
+
+      Historical availability of demographic and
+      health-related attributes cannot be independently
+      verified from the source dataset.
+
+      Temporal validation, feature availability,
+      subgroup fairness, and model generalizability
+      must be assessed before operational deployment.
+
+    columns:
+      - name: appointment_id
+        description: >
+          Unique appointment identifier.
+          Retained for traceability and reconciliation.
+          Excluded from direct model predictors.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: patient_id
+        description: >
+          Patient identifier used for patient overlap
+          analysis and generalizability assessment.
+          Excluded from direct model predictors.
+        data_tests:
+          - not_null
+
+      - name: scheduled_at
+        description: >
+          Appointment booking timestamp.
+          Represents the intended prediction reference.
+          Retained for temporal analysis and feature
+          derivation.
+        data_tests:
+          - not_null
+
+      - name: appointment_date
+        description: >
+          Scheduled appointment date.
+          Used for temporal dataset splitting and
+          scheduling feature derivation.
+          Booking-time availability assumes that the
+          recorded appointment date reflects the
+          original booking information.
+        data_tests:
+          - not_null
+
+      - name: age
+        description: >
+          Recorded patient age in years.
+          Demographic candidate predictor.
+          Subject to feature availability and
+          subgroup fairness assessment.
+        data_tests:
+          - not_null
+
+      - name: gender
+        description: >
+          Recorded patient gender.
+          Demographic candidate predictor.
+          Subject to subgroup fairness assessment.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['F', 'M']
+
+      - name: neighbourhood
+        description: >
+          Recorded patient neighbourhood.
+          Geographic candidate predictor that may
+          reflect differences in healthcare access.
+          Subject to availability and fairness review.
+
+      - name: scholarship
+        description: >
+          Recorded participation in the social
+          assistance scholarship program.
+          Socioeconomic candidate predictor.
+          Subject to availability and fairness review.
+
+      - name: hypertension
+        description: >
+          Recorded hypertension indicator.
+          Historical availability at booking time
+          cannot be independently verified.
+
+      - name: diabetes
+        description: >
+          Recorded diabetes indicator.
+          Historical availability at booking time
+          cannot be independently verified.
+
+      - name: alcoholism
+        description: >
+          Recorded alcoholism indicator.
+          Sensitive health-related candidate predictor.
+          Subject to availability and fairness review.
+
+      - name: handicap
+        description: >
+          Source-recorded disability indicator or
+          category. The original source field name
+          is retained for traceability.
+          Subject to availability and fairness review.
+
+      - name: chronic_condition_count
+        description: >
+          Derived count of recorded hypertension
+          and diabetes indicators.
+          Represents only these two conditions,
+          not the patient's complete medical history.
+
+      - name: has_chronic_condition
+        description: >
+          Derived indicator identifying whether
+          hypertension or diabetes is recorded.
+          Returns null when the available indicators
+          are insufficient to determine the result.
+
+      - name: waiting_days
+        description: >
+          Calendar days between appointment booking
+          and the scheduled appointment date.
+          Candidate scheduling predictor, assuming
+          the appointment date was known at booking.
+        data_tests:
+          - not_null
+
+      - name: age_group
+        description: >
+          Derived demographic age category.
+          Categories are 0-17, 18-34, 35-49,
+          50-64, and 65+.
+          Supports subgroup and fairness analysis.
+
+      - name: appointment_weekday
+        description: >
+          Day of the week of the scheduled appointment.
+          Candidate scheduling predictor.
+        data_tests:
+          - not_null
+
+      - name: appointment_month
+        description: >
+          Calendar month of the scheduled appointment.
+          Candidate scheduling predictor.
+          May be sensitive to temporal distribution
+          changes and limited historical coverage.
+        data_tests:
+          - not_null
+
+      - name: scheduled_hour
+        description: >
+          Hour of the appointment booking timestamp.
+          Represents booking hour, not the scheduled
+          appointment time.
+        data_tests:
+          - not_null
+
+      - name: same_day_appointment
+        description: >
+          Binary indicator identifying appointments
+          booked for the same calendar day.
+          1 indicates same-day booking.
+          0 indicates a later appointment date.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+      - name: no_show_flag
+        description: >
+          Binary supervised machine learning target.
+          1 indicates a missed appointment.
+          0 indicates attendance.
+          Available after the appointment outcome
+          and strictly excluded from model predictors.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false

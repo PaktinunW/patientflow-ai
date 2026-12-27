@@ -1,0 +1,51 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Security and credentials
+*.pem
+*.p8
+*.key
+*.p12
+*.pfx
+profiles.yml
+credentials.json
+secrets.json
+secrets/
+
+# dbt generated files
+target/
+dbt_packages/
+dbt_modules/
+logs/
+.user.yml
+
+# Raw and processed datasets
+raw_data/
+*.csv
+*.zip
+*.parquet
+
+# Backup files
+*.bak
+*.tmp
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db

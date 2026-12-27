@@ -1,0 +1,148 @@
+version: 2
+
+models:
+  - name: fct_appointments
+    description: >
+      Appointment-level fact table supporting
+      operational analytics, business intelligence,
+      and patient no-show prediction.
+
+    columns:
+      - name: appointment_id
+        description: "Unique appointment identifier."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: patient_id
+        description: "Patient identifier."
+        data_tests:
+          - not_null
+
+      - name: appointment_date
+        description: "Scheduled appointment date."
+        data_tests:
+          - not_null
+
+      - name: waiting_days
+        description: "Calendar days between booking and appointment."
+        data_tests:
+          - not_null
+
+      - name: no_show_flag
+        description: "1 = missed, 0 = attended."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+      - name: age
+        description: "Recorded patient age in years."
+
+      - name: age_group
+        description: >
+          Patient age category: 0-17, 18-34,
+          35-49, 50-64, or 65+.
+
+      - name: alcoholism
+        description: >
+          Source-recorded alcoholism indicator.
+
+      - name: appointment_month
+        description: >
+          Calendar month of the appointment date,
+          represented as a number from 1 to 12.
+
+      - name: appointment_weekday
+        description: >
+          Day of the week derived from the
+          appointment date.
+
+      - name: chronic_condition_count
+        description: >
+          Number of recorded hypertension and
+          diabetes conditions, ranging from 0 to 2
+          when both indicators are valid.
+
+      - name: diabetes
+        description: >
+          Source-recorded diabetes indicator.
+
+      - name: gender
+        description: >
+          Patient gender as recorded in the source dataset.
+
+      - name: handicap
+        description: >
+          Source-recorded disability indicator or category.
+          Retains the original source coding.
+
+      - name: has_chronic_condition
+        description: >
+          Indicates whether hypertension or diabetes
+          is recorded. 1 means at least one condition,
+          0 means neither condition, and null indicates
+          an unresolved classification.
+
+      - name: hypertension
+        description: >
+          Source-recorded hypertension indicator.
+
+      - name: neighbourhood
+        description: >
+          Neighbourhood recorded in the source
+          appointment dataset.
+
+      - name: same_day_appointment
+        description: >
+          Indicates whether the appointment was booked
+          and scheduled for the same calendar date.
+          1 means same-day appointment; 0 means otherwise.
+
+      - name: scheduled_at
+        description: >
+          Timestamp when the appointment was booked.
+
+      - name: scheduled_hour
+        description: >
+          Hour of the appointment booking timestamp,
+          ranging from 0 to 23.
+          Does not represent the appointment visit hour.
+
+      - name: scholarship
+        description: >
+          Source-recorded indicator of participation
+          in a social assistance program.
+
+      - name: sms_received
+        description: >
+          Source-recorded SMS reminder receipt indicator.
+          Used for retrospective operational analysis.
+          Excluded from booking-time machine learning
+          predictors to reduce potential data leakage.
+
+      - name: first_appointment_date
+        description: >
+          Earliest scheduled appointment date
+          across all appointment records included
+          in the KPI aggregation.
+
+      - name: last_appointment_date
+        description: >
+          Latest scheduled appointment date
+          across all appointment records included
+          in the KPI aggregation.
+
+      - name: min_waiting_days
+        description: >
+          Minimum number of calendar days between
+          appointment booking and the scheduled
+          appointment date.
+
+      - name: max_waiting_days
+        description: >
+          Maximum number of calendar days between
+          appointment booking and the scheduled
+          appointment date.

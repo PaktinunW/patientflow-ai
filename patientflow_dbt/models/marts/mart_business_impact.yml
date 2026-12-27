@@ -1,0 +1,100 @@
+version: 2
+
+models:
+  - name: mart_business_impact
+    description: >
+      Simulates potential operational and financial
+      impact under hypothetical no-show reduction
+      scenarios.
+
+    columns:
+      - name: scenario_order
+        description: "Numeric display order of the business impact scenarios."
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+                quote: false
+
+      - name: scenario_name
+        description: "Name of the hypothetical no-show reduction scenario."
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values:
+                  - Conservative
+                  - Moderate
+                  - Optimistic
+
+      - name: reduction_rate
+        description: >
+          Assumed proportional reduction in baseline
+          missed appointments under each scenario.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0.05, 0.10, 0.20]
+                quote: false
+
+      - name: total_appointments
+        description: "Total scheduled appointments in the baseline dataset."
+        data_tests:
+          - not_null
+
+      - name: total_no_shows
+        description: "Total missed appointments before the hypothetical intervention."
+        data_tests:
+          - not_null
+
+      - name: total_attended
+        description: "Total attended appointments before the hypothetical intervention."
+        data_tests:
+          - not_null
+
+      - name: baseline_no_show_rate_pct
+        description: "Observed baseline no-show rate expressed as a percentage."
+        data_tests:
+          - not_null
+
+      - name: recovered_appointments
+        description: >
+          Estimated number of missed appointments
+          potentially recovered under the scenario.
+        data_tests:
+          - not_null
+
+      - name: assumed_value_per_appointment
+        description: >
+          Hypothetical monetary value assigned to each
+          recovered appointment for scenario modeling.
+        data_tests:
+          - not_null
+
+      - name: projected_no_shows
+        description: "Projected number of missed appointments after the assumed reduction."
+        data_tests:
+          - not_null
+
+      - name: projected_attended
+        description: "Projected number of attended appointments under the scenario."
+        data_tests:
+          - not_null
+
+      - name: projected_no_show_rate_pct
+        description: "Projected no-show rate expressed as a percentage."
+        data_tests:
+          - not_null
+
+      - name: potential_gross_appointment_value
+        description: >
+          Estimated gross monetary value associated with
+          potentially recovered appointments.
+          Represents hypothetical opportunity value,
+          not realized revenue or net financial savings.
+        data_tests:
+          - not_null

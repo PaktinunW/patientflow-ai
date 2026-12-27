@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: mart_appointment_kpis
+    description: >
+      Executive-level operational KPIs for
+      patient appointment management.
+
+    columns:
+      - name: total_appointments
+        description: "Total scheduled appointments."
+        data_tests:
+          - not_null
+
+      - name: total_patients
+        description: "Total distinct patients."
+        data_tests:
+          - not_null
+
+      - name: total_no_shows
+        description: "Total missed appointments."
+        data_tests:
+          - not_null
+
+      - name: total_attended
+        description: "Total attended appointments."
+        data_tests:
+          - not_null
+
+      - name: no_show_rate_pct
+        description: "Percentage of missed appointments."
+        data_tests:
+          - not_null
+
+      - name: attendance_rate_pct
+        description: "Percentage of attended appointments."
+        data_tests:
+          - not_null
+
+      - name: avg_waiting_days
+        description: "Average appointment booking lead time."
+        data_tests:
+          - not_null
+
+      - name: min_waiting_days
+        description: "Minimum calendar days between booking and appointment."
+
+      - name: max_waiting_days
+        description: "Maximum calendar days between booking and appointment."
+
+      - name: first_appointment_date
+        description: "Earliest scheduled appointment date in the dataset."
+
+      - name: last_appointment_date
+        description: "Latest scheduled appointment date in the dataset."

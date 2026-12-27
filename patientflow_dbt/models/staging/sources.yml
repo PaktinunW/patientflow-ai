@@ -1,0 +1,129 @@
+version: 2
+
+sources:
+  - name: raw
+    database: PATIENTFLOW_DB
+    schema: RAW
+
+    description: >
+      Raw healthcare appointment data ingested from
+      the public Kaggle Medical Appointment No Shows
+      dataset. This layer preserves the original
+      source column names and data structure.
+
+    tables:
+      - name: appointments
+
+        description: >
+          Historical medical appointment records used
+          for healthcare operational analytics,
+          patient attendance analysis, and machine
+          learning development.
+
+          The intended grain is one record per
+          appointment. Source-level uniqueness and
+          completeness require validation.
+
+        columns:
+          - name: PATIENTID
+            data_type: TEXT
+            description: >
+              Source patient identifier. Used for
+              patient-level grouping and evaluation,
+              not as a direct predictive feature.
+
+          - name: APPOINTMENTID
+            data_type: NUMBER
+            description: >
+              Source identifier for each medical
+              appointment.
+
+          - name: GENDER
+            data_type: TEXT
+            description: >
+              Recorded patient gender. Booking-time
+              availability is unverified. Requires
+              fairness assessment before predictive use.
+
+          - name: SCHEDULEDDAY
+            data_type: TIMESTAMP_NTZ
+            description: >
+              Timestamp when the appointment was
+              scheduled. Represents the intended
+              booking-time prediction reference.
+              Source timezone is unverified.
+
+          - name: APPOINTMENTDAY
+            data_type: TIMESTAMP_NTZ
+            description: >
+              Scheduled appointment date as recorded
+              in the source. Actual appointment time
+              and timezone are not verified.
+
+          - name: AGE
+            data_type: NUMBER
+            description: >
+              Recorded patient age in years.
+              The reference date used to calculate
+              age is unverified.
+
+          - name: NEIGHBOURHOOD
+            data_type: TEXT
+            description: >
+              Neighbourhood associated with the
+              appointment record. Geographic meaning
+              and booking-time availability require
+              verification.
+
+          - name: SCHOLARSHIP
+            data_type: NUMBER
+            description: >
+              Recorded indicator of participation
+              in a social assistance program.
+              Booking-time availability is unverified.
+
+          - name: HIPERTENSION
+            data_type: NUMBER
+            description: >
+              Recorded hypertension indicator.
+              Clinical recording time is unverified.
+
+          - name: DIABETES
+            data_type: NUMBER
+            description: >
+              Recorded diabetes indicator.
+              Clinical recording time is unverified.
+
+          - name: ALCOHOLISM
+            data_type: NUMBER
+            description: >
+              Source-recorded alcoholism indicator.
+              Clinical definition and recording time
+              require verification.
+
+          - name: HANDCAP
+            data_type: NUMBER
+            description: >
+              Source-recorded disability-related
+              attribute. Original numeric coding
+              is preserved. Detailed category meaning
+              and recording time are unverified.
+
+          - name: SMS_RECEIVED
+            data_type: NUMBER
+            description: >
+              Recorded SMS reminder receipt indicator.
+              Reminder timing relative to booking
+              is unverified. Excluded from booking-time
+              machine learning predictors to reduce
+              potential data leakage.
+
+          - name: NO_SHOW
+            data_type: TEXT
+            description: >
+              Observed appointment attendance outcome.
+              Yes indicates a missed appointment.
+              No indicates an attended appointment.
+              Used as the machine learning target
+              after transformation, never as an
+              input predictor.

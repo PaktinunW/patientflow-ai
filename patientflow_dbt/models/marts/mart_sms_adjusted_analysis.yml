@@ -1,0 +1,86 @@
+version: 2
+
+models:
+  - name: mart_sms_adjusted_analysis
+    description: >
+      Appointment no-show analysis stratified by
+      waiting time and SMS reminder status.
+      Supports operational analysis of appointment
+      attendance across comparable waiting time groups.
+      Observed associations do not establish a causal
+      effect of SMS reminders on appointment attendance.
+
+    columns:
+      - name: segment_order
+        description: "Numeric waiting time segment order."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6]
+                quote: false
+
+      - name: waiting_time_segment
+        description: "Appointment waiting time category."
+        data_tests:
+          - not_null
+
+      - name: sms_received
+        description: >
+          Binary indicator of SMS reminder receipt.
+          1 indicates SMS received and 0 indicates no SMS.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+      - name: reminder_status
+        description: "Human-readable SMS reminder status."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['No SMS', 'SMS Received']
+
+      - name: total_appointments
+        description: >
+          Total scheduled appointments within each
+          waiting time and SMS reminder group.
+        data_tests:
+          - not_null
+
+      - name: total_patients
+        description: >
+          Total distinct patients within each
+          waiting time and SMS reminder group.
+        data_tests:
+          - not_null
+
+      - name: total_no_shows
+        description: >
+          Total missed appointments within each group.
+        data_tests:
+          - not_null
+
+      - name: total_attended
+        description: >
+          Total attended appointments within each group.
+        data_tests:
+          - not_null
+
+      - name: no_show_rate_pct
+        description: >
+          Percentage of scheduled appointments missed
+          within each waiting time and SMS reminder group.
+        data_tests:
+          - not_null
+
+      - name: avg_waiting_days
+        description: >
+          Average number of calendar days between
+          appointment booking and scheduled appointment
+          date within each group.
+        data_tests:
+          - not_null

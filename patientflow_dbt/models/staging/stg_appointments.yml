@@ -1,0 +1,144 @@
+version: 2
+
+models:
+  - name: stg_appointments
+
+    description: >
+      Cleaned and standardized patient appointment
+      records derived from the raw appointment source.
+
+      This model standardizes column names, converts
+      patient identifiers to text, converts appointment
+      timestamps to dates, and transforms attendance
+      outcomes into a binary target.
+
+      Records with negative ages or appointment dates
+      earlier than their scheduling dates are excluded.
+
+      The intended grain is one record per appointment.
+
+    columns:
+      - name: appointment_id
+        description: >
+          Unique appointment identifier inherited
+          from the raw source.
+          Used for record identification and reconciliation,
+          not as a predictive feature.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: patient_id
+        description: >
+          Patient identifier represented as text.
+          Used for patient-level grouping, overlap
+          analysis, and generalizability evaluation.
+          Excluded from direct machine learning predictors.
+        data_tests:
+          - not_null
+
+      - name: gender
+        description: >
+          Recorded patient gender using the original
+          F and M categories. Booking-time availability
+          is unverified. Requires fairness assessment
+          before predictive use.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['F', 'M']
+
+      - name: scheduled_at
+        description: >
+          Timestamp when the appointment was booked.
+          Represents the intended prediction reference
+          time for booking-time machine learning.
+          Source timezone is unverified.
+        data_tests:
+          - not_null
+
+      - name: appointment_date
+        description: >
+          Scheduled appointment date converted from
+          the original source timestamp.
+          Actual appointment time is not available
+          in this transformed column.
+        data_tests:
+          - not_null
+
+      - name: age
+        description: >
+          Recorded patient age in years.
+          Negative ages are excluded during staging.
+          Age zero is retained.
+          The age measurement reference date
+          is unverified.
+        data_tests:
+          - not_null
+
+      - name: neighbourhood
+        description: >
+          Source-recorded neighbourhood associated
+          with the appointment.
+          Geographic interpretation and booking-time
+          availability require verification.
+
+      - name: scholarship
+        description: >
+          Source-recorded social assistance program
+          participation indicator.
+          Booking-time availability is unverified.
+
+      - name: hypertension
+        description: >
+          Standardized column name for the original
+          HIPERTENSION field.
+          Represents a recorded hypertension indicator.
+          Clinical recording time is unverified.
+
+      - name: diabetes
+        description: >
+          Recorded diabetes indicator inherited
+          from the raw appointment source.
+          Clinical recording time is unverified.
+
+      - name: alcoholism
+        description: >
+          Source-recorded alcoholism indicator.
+          Clinical definition and recording time
+          require verification.
+
+      - name: handicap
+        description: >
+          Standardized column name for the original
+          HANDCAP field.
+          Preserves the source numeric disability-related
+          coding without converting it to a binary flag.
+          Detailed category meaning is unverified.
+
+      - name: sms_received
+        description: >
+          Recorded SMS reminder receipt indicator.
+          Retained for descriptive operational analytics.
+          Excluded from booking-time machine learning
+          predictors because reminder timing relative
+          to booking is unverified.
+
+      - name: no_show_flag
+        description: >
+          Binary appointment attendance outcome
+          derived from the original NO_SHOW field.
+
+          1 indicates a missed appointment.
+          0 indicates an attended appointment.
+          Unrecognized source values become NULL.
+
+          This column is the machine learning target
+          and must never be used as an input predictor.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false

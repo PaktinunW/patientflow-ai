@@ -1,0 +1,236 @@
+version: 2
+
+models:
+  - name: mart_ml_dataset_split
+    description: >
+      Appointment-level machine learning dataset containing
+      candidate predictors, a binary no-show target,
+      and chronological dataset assignments.
+
+      The model inherits 21 columns from
+      mart_ml_training_dataset and adds dataset_split.
+
+      Dataset assignments are based on appointment dates
+      rather than random sampling.
+
+      Training includes appointments before 2016-05-25.
+      Validation includes appointments from 2016-05-25
+      through 2016-06-01.
+      Testing includes appointments from 2016-06-02 onward.
+
+      Null appointment dates are assigned to Invalid
+      and are expected to fail data quality validation.
+
+      The validated dataset contains 110521 appointments,
+      including 71369 training records,
+      17166 validation records,
+      and 21986 testing records.
+
+      These counts describe the current dataset snapshot
+      and are not universal requirements for future datasets.
+
+      Patients may appear in multiple dataset partitions.
+      This is an appointment-level temporal split,
+      not a patient-disjoint split.
+
+      Some validation and testing appointments were booked
+      before their respective appointment-date boundaries.
+
+      Appointment-date splitting does not guarantee
+      booking-time temporal isolation or eliminate
+      all potential data leakage.
+
+      Historical feature availability must be assessed
+      against the intended booking-time prediction reference.
+
+      Model preprocessing must be fitted using training
+      data only. Validation data supports model selection
+      and threshold optimization. Testing data is reserved
+      for final model evaluation.
+
+      Patient identifiers, appointment identifiers,
+      raw temporal metadata, the target variable,
+      and dataset assignments are excluded from direct
+      model predictors.
+
+      Subgroup fairness, patient generalizability,
+      and operational suitability must be evaluated
+      before deployment.
+
+    columns:
+      - name: appointment_id
+        description: >
+          Unique appointment identifier.
+          Retained for traceability and reconciliation.
+          Excluded from direct model predictors.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: patient_id
+        description: >
+          Patient identifier used for patient overlap
+          and seen-versus-unseen patient evaluation.
+          Patients may appear in multiple partitions.
+          Excluded from direct model predictors.
+        data_tests:
+          - not_null
+
+      - name: scheduled_at
+        description: >
+          Timestamp when the appointment was booked.
+          Represents the intended prediction reference.
+          Used for temporal analysis and feature derivation.
+          Excluded from direct model predictors.
+        data_tests:
+          - not_null
+
+      - name: appointment_date
+        description: >
+          Scheduled medical appointment date.
+          Determines chronological dataset assignment.
+          Retained for temporal analysis and feature
+          derivation rather than direct prediction.
+        data_tests:
+          - not_null
+
+      - name: age
+        description: >
+          Recorded patient age in years.
+          Demographic candidate predictor.
+          Subject to historical availability and
+          subgroup fairness assessment.
+
+      - name: gender
+        description: >
+          Recorded patient gender.
+          Demographic candidate predictor.
+          Subject to availability and fairness review.
+
+      - name: neighbourhood
+        description: >
+          Recorded patient neighbourhood.
+          Geographic candidate predictor that may
+          reflect differences in healthcare access.
+          Subject to availability and fairness review.
+
+      - name: scholarship
+        description: >
+          Recorded participation in the social
+          assistance scholarship program.
+          Socioeconomic candidate predictor.
+          Subject to availability and fairness review.
+
+      - name: hypertension
+        description: >
+          Recorded hypertension indicator.
+          Historical availability at booking time
+          cannot be independently verified.
+
+      - name: diabetes
+        description: >
+          Recorded diabetes indicator.
+          Historical availability at booking time
+          cannot be independently verified.
+
+      - name: alcoholism
+        description: >
+          Recorded alcoholism indicator.
+          Sensitive health-related candidate predictor.
+          Subject to availability and fairness review.
+
+      - name: handicap
+        description: >
+          Source-recorded disability indicator or category.
+          Original source field name retained for traceability.
+          Subject to availability and fairness review.
+
+      - name: chronic_condition_count
+        description: >
+          Derived count of recorded hypertension
+          and diabetes indicators.
+          Represents only these two conditions,
+          not the patient's complete medical history.
+
+      - name: has_chronic_condition
+        description: >
+          Derived indicator identifying whether
+          hypertension or diabetes is recorded.
+          Returns null when the available indicators
+          are insufficient to determine the result.
+
+      - name: waiting_days
+        description: >
+          Calendar days between appointment booking
+          and the scheduled appointment date.
+          Assumes the recorded appointment date
+          was available at booking time.
+
+      - name: age_group
+        description: >
+          Derived demographic age category.
+          Categories are 0-17, 18-34, 35-49,
+          50-64, and 65+.
+          Supports subgroup and fairness analysis.
+
+      - name: appointment_weekday
+        description: >
+          Day of the week of the scheduled appointment.
+          Candidate scheduling predictor.
+
+      - name: appointment_month
+        description: >
+          Calendar month of the scheduled appointment.
+          Candidate scheduling predictor.
+          Subject to temporal distribution changes
+          and limited historical coverage.
+
+      - name: scheduled_hour
+        description: >
+          Hour of the appointment booking timestamp.
+          Represents booking hour rather than
+          scheduled appointment time.
+
+      - name: same_day_appointment
+        description: >
+          Binary indicator identifying appointments
+          booked for the same calendar day.
+          1 indicates same-day booking.
+          0 indicates a later appointment date.
+
+      - name: no_show_flag
+        description: >
+          Binary supervised machine learning target.
+          1 indicates a missed appointment.
+          0 indicates an attended appointment.
+          Available after the appointment outcome.
+          Strictly excluded from model predictors.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+      - name: dataset_split
+        description: >
+          Chronological dataset assignment based
+          on appointment_date.
+
+          Training: before 2016-05-25.
+          Validation: 2016-05-25 through 2016-06-01.
+          Testing: 2016-06-02 onward.
+
+          Null appointment dates are assigned to Invalid,
+          which is not an accepted dataset partition.
+
+          Used for model development and evaluation.
+          Strictly excluded from model predictors.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Training
+                  - Validation
+                  - Testing

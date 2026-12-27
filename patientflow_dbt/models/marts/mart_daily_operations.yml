@@ -1,0 +1,104 @@
+version: 2
+
+models:
+  - name: mart_daily_operations
+    description: >
+      Daily appointment performance metrics
+      for hospital operational analytics.
+      One row per appointment date.
+
+    columns:
+      - name: appointment_date
+        description: "Unique appointment date."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: appointment_year
+        description: "Calendar year of the scheduled appointment."
+        data_tests:
+          - not_null
+
+      - name: appointment_month
+        description: "Calendar month of the appointment, ranging from 1 to 12."
+        data_tests:
+          - not_null
+
+      - name: day_of_week
+        description: "Abbreviated weekday name of the appointment date."
+        data_tests:
+          - not_null
+
+      - name: weekday_number
+        description: "ISO weekday number, where Monday is 1 and Sunday is 7."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7]
+                quote: false
+
+      - name: is_weekend
+        description: "Binary indicator: 1 for Saturday or Sunday; 0 for weekdays."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+      - name: total_appointments
+        description: "Total number of appointment records scheduled for the date."
+        data_tests:
+          - not_null
+
+      - name: total_patients
+        description: "Number of distinct patients with appointments on the date."
+        data_tests:
+          - not_null
+
+      - name: total_no_shows
+        description: "Total number of missed appointments on the date."
+        data_tests:
+          - not_null
+
+      - name: total_attended
+        description: "Total appointments minus missed appointments on the date."
+        data_tests:
+          - not_null
+
+      - name: no_show_rate_pct
+        description: >
+          Percentage of missed appointments relative to
+          total appointments, rounded to two decimal places.
+        data_tests:
+          - not_null
+
+      - name: attendance_rate_pct
+        description: >
+          Percentage of attended appointments relative to
+          total appointments, rounded to two decimal places.
+        data_tests:
+          - not_null
+
+      - name: avg_waiting_days
+        description: >
+          Average calendar days between appointment booking
+          and the scheduled appointment date,
+          rounded to two decimal places.
+        data_tests:
+          - not_null
+
+      - name: same_day_appointments
+        description: >
+          Number of appointments booked for the same
+          calendar day as the scheduled appointment date.
+        data_tests:
+          - not_null
+
+      - name: same_day_rate_pct
+        description: >
+          Percentage of same-day appointments relative to
+          total appointments, rounded to two decimal places.
+        data_tests:
+          - not_null

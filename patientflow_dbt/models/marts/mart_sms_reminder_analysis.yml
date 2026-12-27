@@ -1,0 +1,103 @@
+version: 2
+
+models:
+  - name: mart_sms_reminder_analysis
+    description: >
+      Appointment attendance analysis by SMS
+      reminder status, including waiting time
+      and same-day appointment metrics.
+      Supports operational evaluation of patient
+      reminder strategies and appointment attendance.
+      Observed differences represent associations
+      and do not establish a causal effect of SMS reminders.
+      Waiting time and other confounding factors
+      should be considered when interpreting results.
+
+    columns:
+      - name: sms_received
+        description: >
+          Binary SMS reminder indicator.
+          1 indicates SMS received and 0 indicates no SMS.
+        data_tests:
+          - unique
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+      - name: reminder_status
+        description: >
+          Human-readable SMS reminder status.
+        data_tests:
+          - unique
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['SMS Received', 'No SMS']
+
+      - name: total_appointments
+        description: >
+          Total scheduled appointments within each
+          SMS reminder group.
+        data_tests:
+          - not_null
+
+      - name: total_patients
+        description: >
+          Total distinct patients within each
+          SMS reminder group.
+        data_tests:
+          - not_null
+
+      - name: total_no_shows
+        description: >
+          Total missed appointments within each
+          SMS reminder group.
+        data_tests:
+          - not_null
+
+      - name: total_attended
+        description: >
+          Total attended appointments within each
+          SMS reminder group.
+        data_tests:
+          - not_null
+
+      - name: no_show_rate_pct
+        description: >
+          Percentage of scheduled appointments missed
+          within each SMS reminder group.
+        data_tests:
+          - not_null
+
+      - name: attendance_rate_pct
+        description: >
+          Percentage of scheduled appointments attended
+          within each SMS reminder group.
+        data_tests:
+          - not_null
+
+      - name: avg_waiting_days
+        description: >
+          Average number of calendar days between
+          appointment booking and scheduled appointment
+          date within each SMS reminder group.
+        data_tests:
+          - not_null
+
+      - name: same_day_appointments
+        description: >
+          Number of appointments booked and scheduled
+          for the same calendar date within each
+          SMS reminder group.
+        data_tests:
+          - not_null
+
+      - name: same_day_rate_pct
+        description: >
+          Percentage of appointments booked and scheduled
+          for the same calendar date within each
+          SMS reminder group.
+        data_tests:
+          - not_null
