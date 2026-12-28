@@ -59,3 +59,7 @@ Thumbs.db
 # Generated machine learning models
 ml/models/*
 !ml/models/.gitkeep
+
+
+# Generated experiment reports and manifests
+ml/reports/*/
