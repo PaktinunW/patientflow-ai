@@ -1,0 +1,113 @@
+# PatientFlow AI
+# Machine Learning Feature Configuration
+
+version: 1
+
+project_name: patientflow_ai
+
+prediction:
+  task: binary_classification
+  prediction_time: appointment_booking
+  target: NO_SHOW_FLAG
+  positive_class: 1
+  negative_class: 0
+
+data_source:
+  database: PATIENTFLOW_DB
+  schema: ANALYTICS
+  table: MART_ML_DATASET_SPLIT
+
+dataset_split:
+  column: DATASET_SPLIT
+  train: Training
+  validation: Validation
+  test: Testing
+
+identifiers:
+  - APPOINTMENT_ID
+  - PATIENT_ID
+
+temporal_columns:
+  - SCHEDULED_AT
+  - APPOINTMENT_DATE
+
+feature_sets:
+
+  scheduling_baseline:
+
+    numerical:
+      - WAITING_DAYS
+      - SCHEDULED_HOUR
+
+    categorical:
+      - APPOINTMENT_WEEKDAY
+
+    binary:
+      - SAME_DAY_APPOINTMENT
+
+  extended:
+
+    numerical:
+      - AGE
+      - WAITING_DAYS
+      - SCHEDULED_HOUR
+      - CHRONIC_CONDITION_COUNT
+
+    categorical:
+      - GENDER
+      - NEIGHBOURHOOD
+      - HANDICAP
+      - APPOINTMENT_WEEKDAY
+
+    binary:
+      - SCHOLARSHIP
+      - HYPERTENSION
+      - DIABETES
+      - ALCOHOLISM
+      - HAS_CHRONIC_CONDITION
+      - SAME_DAY_APPOINTMENT
+
+excluded_features:
+  - APPOINTMENT_ID
+  - PATIENT_ID
+  - SCHEDULED_AT
+  - APPOINTMENT_DATE
+  - DATASET_SPLIT
+  - NO_SHOW_FLAG
+  - SMS_RECEIVED
+  - APPOINTMENT_MONTH
+  - AGE_GROUP
+
+evaluation:
+
+  primary_metric: average_precision
+
+  metrics:
+    - accuracy
+    - precision
+    - recall
+    - f1
+    - roc_auc
+    - average_precision
+    - brier_score
+
+  patient_generalizability:
+    enabled: true
+    reference_split: Training
+    patient_id_column: PATIENT_ID
+    groups:
+      - overall
+      - seen_in_training
+      - unseen_in_training
+
+  fairness:
+    enabled: true
+    subgroup_columns:
+      - GENDER
+      - AGE_GROUP
+      - SCHOLARSHIP
+      - NEIGHBOURHOOD
+      - HANDICAP
+
+reproducibility:
+  random_state: 42
