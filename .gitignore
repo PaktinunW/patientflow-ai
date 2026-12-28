@@ -49,3 +49,13 @@ raw_data/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Machine learning model artifacts
+*.joblib
+*.pkl
+*.pickle
+*.onnx
+
+# Generated machine learning models
+ml/models/*
+!ml/models/.gitkeep
