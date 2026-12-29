@@ -1,4 +1,3 @@
 streamlit==1.65.0
 plotly==7.3.0
-pandas
-graphviz
+pandas==2.3.3
