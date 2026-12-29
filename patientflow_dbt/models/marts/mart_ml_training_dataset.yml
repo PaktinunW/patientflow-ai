@@ -6,8 +6,16 @@ models:
       Appointment-level dataset for machine learning
       and patient no-show prediction.
 
-      The intended prediction reference is appointment
-      booking time.
+      This model prepares the upstream appointment-level
+      dataset for the downstream prediction eligibility
+      and temporal dataset assignment workflow.
+
+      The intended prediction reference is 08:00 AM
+      on the calendar day before the scheduled appointment.
+
+      Prediction eligibility and chronological dataset
+      assignments are determined in the downstream
+      mart_ml_prediction_eligibility model.
 
       Candidate predictors include demographic,
       health-related, and scheduling features.
@@ -47,8 +55,10 @@ models:
 
       - name: scheduled_at
         description: >
-          Appointment booking timestamp.
-          Represents the intended prediction reference.
+          Original appointment booking timestamp.
+          Used to determine whether the appointment
+          was booked at or before the downstream
+          prediction reference.
           Retained for temporal analysis and feature
           derivation.
         data_tests:
@@ -57,11 +67,13 @@ models:
       - name: appointment_date
         description: >
           Scheduled appointment date.
-          Used for temporal dataset splitting and
-          scheduling feature derivation.
-          Booking-time availability assumes that the
-          recorded appointment date reflects the
-          original booking information.
+          Used to derive the day-before prediction
+          timestamp, temporal dataset assignments,
+          and scheduling features.
+          Assumes the recorded appointment date was
+          available at the prediction reference.
+          Historical rescheduling cannot be independently
+          verified.
         data_tests:
           - not_null
 
@@ -102,14 +114,16 @@ models:
       - name: hypertension
         description: >
           Recorded hypertension indicator.
-          Historical availability at booking time
-          cannot be independently verified.
+          Historical availability at the prediction
+          reference cannot be independently verified.
+          Subject to feature availability review.
 
       - name: diabetes
         description: >
           Recorded diabetes indicator.
-          Historical availability at booking time
-          cannot be independently verified.
+          Historical availability at the prediction
+          reference cannot be independently verified.
+          Subject to feature availability review.
 
       - name: alcoholism
         description: >
@@ -143,7 +157,8 @@ models:
           Calendar days between appointment booking
           and the scheduled appointment date.
           Candidate scheduling predictor, assuming
-          the appointment date was known at booking.
+          both recorded dates were available at
+          the prediction reference.
         data_tests:
           - not_null
 
@@ -164,7 +179,9 @@ models:
       - name: appointment_month
         description: >
           Calendar month of the scheduled appointment.
-          Candidate scheduling predictor.
+          Retained for temporal analysis and reporting.
+          Excluded from the configured machine learning
+          feature sets.
           May be sensitive to temporal distribution
           changes and limited historical coverage.
         data_tests:

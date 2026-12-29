@@ -110,7 +110,7 @@ to mitigate temporal data leakage.
 | Joblib | Model artifact serialization |
 | Streamlit | Interactive analytics dashboard |
 | Plotly | Interactive data visualization |
-| Graphviz | Architecture visualization |
+| Graphviz DOT | Architecture visualization via Streamlit |
 | Git and GitHub | Version control |
 | VS Code | Development environment |
 
@@ -144,6 +144,7 @@ The dbt project contains 13 data models.
 | mart_ml_prediction_eligibility | Prediction eligibility assessment |
 | mart_ml_dataset_split | Temporal ML dataset partitioning |
 
+
 ## 7. Data Quality and Governance
 
 Automated validation includes:
@@ -164,19 +165,70 @@ Automated validation includes:
 |---|---:|
 | dbt models | 13 |
 | SQL analyses | 12 |
+| Data sources | 1 |
 | Registered dbt data tests | 198 |
-| Latest targeted dbt data tests passed | 38 |
+| dbt data tests passed | 198 |
+| dbt data tests failed | 0 |
+| dbt data test pass rate | 100% |
 | Python tests passed | 308 |
+| Python tests failed | 0 |
+| Total automated tests passed | 506 |
+| Documented dbt models | 13/13 |
+| Model documentation coverage | 100% |
+| Total model columns | 206 |
+| Documented model columns | 206 |
+| Undocumented model columns | 0 |
+| Column documentation coverage | 100% |
+| Documentation metadata audit | Passed |
 
-The latest targeted dbt build completed successfully with two table models and 38 data tests.
+The latest full dbt data test execution completed
+successfully with all 198 data tests passing.
+
+The Python regression test suite also completed
+successfully with all 308 tests passing.
+
+Together, these results demonstrate successful
+automated validation across the analytics engineering
+and machine learning components.
+
+Passing automated tests does not establish clinical
+validity, model fairness, or production readiness.
+
+### Documentation Coverage
+
+All 13 dbt models and all 206 model columns
+have documented descriptions.
+
+Documentation coverage was verified programmatically
+by comparing the latest dbt manifest and catalog
+metadata.
+
+The documentation audit confirmed:
+
+- 100% model documentation coverage
+- 100% column documentation coverage
+- Zero missing catalog models
+- Zero undocumented model columns
+
+This documentation framework supports data
+discoverability, lineage transparency, maintainability,
+and analytics governance.
+
+Documentation completeness does not independently
+establish semantic accuracy, clinical validity,
+or regulatory compliance.
 
 ## 8. Prediction Design and Leakage Prevention
 
-The model estimates appointment no-show risk at 8:00 AM on the day before the scheduled appointment.
+The model estimates appointment no-show risk at
+8:00 AM on the day before the scheduled appointment.
 
-Appointments booked after the prediction timestamp are excluded from the ML cohort and would require a separate operational workflow.
+Appointments booked after the prediction timestamp
+are excluded from the ML cohort and would require
+a separate operational workflow.
 
-Same-day appointment indicators and SMS reminder indicators are excluded from model features.
+Same-day appointment indicators and SMS reminder
+indicators are excluded from model features.
 
 ### Dataset Reconciliation
 
@@ -189,11 +241,16 @@ Same-day appointment indicators and SMS reminder indicators are excluded from mo
 | Late booking | 43,184 |
 | Total | 110,521 |
 
-The final ML cohort contains 62,194 appointments, approximately 56.27% of the original ML dataset.
+The final ML cohort contains 62,194 appointments,
+approximately 56.27% of the original ML dataset.
 
-Temporal boundary gaps reduce the risk of using outcomes that would not yet be available at prediction time.
+Temporal boundary gaps reduce the risk of using
+outcomes that would not yet be available at
+prediction time.
 
-Label availability is approximated using appointment dates because actual outcome-recording timestamps are unavailable.
+Label availability is approximated using appointment
+dates because actual outcome-recording timestamps
+are unavailable.
 
 ## 9. Machine Learning Framework
 
@@ -295,4 +352,527 @@ The leading original features by mean absolute SHAP contribution were:
 
 SHAP analysis includes global feature importance, transformed feature mapping, original feature aggregation, and additivity validation.
 
-Feature importance
+Feature importance reflects the model's reliance on
+individual features when generating predictions.
+
+SHAP values explain model behavior but do not establish
+causal relationships between patient characteristics
+and appointment attendance.
+
+The explainability framework supports:
+
+- Global model interpretability
+- Original feature-level importance
+- Transformed feature traceability
+- Model transparency
+- Responsible AI review
+
+Age, scheduling lead time, and neighbourhood were
+among the most influential features in the selected
+XGBoost model.
+
+These findings should be interpreted alongside fairness
+assessments, data limitations, and operational context.
+
+Feature importance should not be used to justify
+restricting patient access to healthcare.
+
+## 13. Responsible AI and Fairness
+
+PatientFlow AI incorporates subgroup performance
+evaluation to identify potential disparities in
+predictive performance and outreach allocation.
+
+### Fairness Evaluation Dimensions
+
+- Age group
+- Gender
+- Handicap status
+- Neighbourhood
+- Scholarship status
+
+### Fairness Evaluation Metrics
+
+- Recall gap
+- Precision gap
+- False positive rate gap
+- Outreach rate gap
+
+### Fairness Assessment Results
+
+| Dimension | Evaluated Groups | Excluded Groups | Recall Gap |
+|---|---:|---:|---:|
+| Age group | 5 | 0 | 29.81% |
+| Gender | 2 | 0 | 1.66% |
+| Handicap | 2 | 2 | 18.44% |
+| Neighbourhood | 44 | 35 | 54.78% |
+| Scholarship | 2 | 0 | 30.04% |
+
+Recall gaps represent absolute differences between
+the highest and lowest evaluated subgroup recall rates.
+
+The results indicate substantial performance disparities
+across several demographic and socioeconomic dimensions.
+
+Neighbourhood demonstrated the largest observed
+recall disparity among the evaluated dimensions.
+
+Excluded groups were not included in disparity
+calculations. Their exclusion does not establish
+that the model performs fairly for those groups.
+
+### Responsible AI Principles
+
+- Human oversight
+- Patient privacy
+- Algorithmic transparency
+- Equitable access to healthcare
+- Subgroup performance monitoring
+- Continuous model evaluation
+
+The fairness assessment identifies potential risks
+but does not certify the model as fair or unbiased.
+
+The model is intended for retrospective research
+and operational decision-support exploration.
+
+Predictions must not be used to deny, delay,
+or restrict patient access to healthcare.
+
+Independent validation, fairness mitigation,
+and institutional governance review would be
+required before real-world deployment.
+
+## 14. Patient Generalizability
+
+Patient-level generalizability was evaluated to examine
+model performance across patients with different
+levels of exposure to the training dataset.
+
+The final test dataset was divided into two mutually
+exclusive patient exposure groups:
+
+- Seen in Training: patients whose identifiers appeared
+  in the training dataset.
+- Unseen in Training: patients whose identifiers did
+  not appear in the training dataset.
+
+### Patient Generalizability Results
+
+| Patient Group | Appointments | Average Precision | ROC-AUC |
+|---|---:|---:|---:|
+| All Appointments | 13,502 | 0.3399 | 0.5991 |
+| Seen in Training | 5,532 | 0.3515 | 0.6009 |
+| Unseen in Training | 7,970 | 0.3319 | 0.5977 |
+
+### Key Findings
+
+- Approximately 59.03% of test appointments belonged
+  to patients unseen during training.
+- Predictive performance was slightly lower for
+  patients unseen during training.
+- ROC-AUC was similar across both patient groups.
+- Overall discrimination remained modest.
+
+Patient identifiers were used for exposure group
+assignment but were excluded from model features.
+
+This evaluation provides evidence of within-dataset
+generalizability across patient exposure groups.
+
+However, similar performance across groups does not
+establish strong predictive performance or guarantee
+generalizability to other healthcare organizations.
+
+External validation using independent healthcare
+datasets would be required before operational or
+clinical deployment.
+
+## 15. Business Impact and ROI
+
+PatientFlow AI evaluates how predictive analytics
+could support targeted patient outreach and improve
+the allocation of operational resources.
+
+### Targeted Outreach Performance
+
+| Metric | Result |
+|---|---:|
+| Test appointments | 13,502 |
+| Targeted appointments | 1,724 |
+| Outreach rate | 12.77% |
+| No-shows identified by AI | 654 |
+| Expected no-shows identified by random outreach | 459 |
+| Targeting lift | 1.42x |
+
+The selected model identified approximately 42%
+more no-show appointments than expected from random
+outreach under the same outreach capacity.
+
+### Business Impact Simulation
+
+Three hypothetical scenarios were evaluated to
+estimate potential operational and financial benefits.
+
+| Assumption | Conservative | Base Case | Optimistic |
+|---|---:|---:|---:|
+| Appointment value | $150 | $250 | $400 |
+| Outreach cost per appointment | $8 | $5 | $3 |
+| Intervention effectiveness | 10% | 20% | 30% |
+| Expected recovered appointments | 65.4 | 130.8 | 196.2 |
+| Recovered appointment value | $9,810 | $32,700 | $78,480 |
+| Total outreach cost | $13,792 | $8,620 | $5,172 |
+| Estimated net benefit | -$3,982 | $24,080 | $73,308 |
+
+### Business Value
+
+The proposed analytical framework could support:
+
+- More efficient patient outreach prioritization
+- Improved appointment capacity utilization
+- Better allocation of administrative resources
+- Reduced missed appointment opportunities
+- Data-driven operational planning
+- Financial scenario analysis
+
+### Financial Interpretation
+
+Estimated net benefit is calculated as the expected
+recovered appointment value minus total outreach cost.
+
+The conservative scenario demonstrates that targeted
+outreach may not generate positive financial returns
+under all operating assumptions.
+
+All financial estimates are hypothetical simulations
+rather than realized revenue, verified savings,
+or actual hospital profitability.
+
+Intervention effectiveness has not been established
+through a prospective clinical or operational trial.
+
+Real-world implementation would require validation
+of outreach costs, intervention effectiveness,
+patient experience, and organizational constraints.
+
+## 16. Interactive Analytics Dashboard
+
+PatientFlow AI includes a publicly deployed interactive
+analytics dashboard built with Streamlit and Plotly.
+
+**Live Application:**
+
+https://patientflow-ai.streamlit.app/
+
+### Dashboard Modules
+
+| Module | Purpose |
+|---|---|
+| Executive Overview | Executive KPIs and outreach performance |
+| Model Performance | Model comparison and predictive evaluation |
+| Explainable AI | SHAP-based feature importance |
+| Responsible AI | Fairness and patient generalizability |
+| Business Impact & ROI | Operational and financial scenario analysis |
+| Data Architecture | Data pipeline and temporal prediction design |
+
+### Deployment Architecture
+
+The public dashboard uses exported aggregate analytical
+reports rather than a live Snowflake connection.
+
+The dashboard is designed to operate independently
+of the private data warehouse and model training
+environment.
+
+This architecture separates public presentation
+from private analytical infrastructure.
+
+### Dashboard Technology
+
+- Streamlit
+- Plotly
+- Pandas
+- Streamlit Community Cloud
+- GitHub
+
+### Dashboard Design Objectives
+
+- Executive-level decision support
+- Interactive analytical visualization
+- Transparent model performance reporting
+- Explainable and responsible AI communication
+- Business impact interpretation
+- Accessible technical portfolio demonstration
+
+The dashboard presents retrospective research results.
+
+It is not a live patient monitoring system,
+clinical decision-support application, or
+production healthcare deployment.
+
+## 17. Project Structure
+
+```text
+patientflow-ai/
+|-- dashboard/
+|   |-- data/
+|   |-- app.py
+|   |-- export_dashboard_data.py
+|   `-- requirements.txt
+|-- docs/
+|   `-- images/
+|       `-- dbt_lineage_graph.png
+|-- ml/
+|   |-- config/
+|   |-- src/
+|   `-- tests/
+|-- patientflow_dbt/
+|   |-- analyses/
+|   |-- macros/
+|   |-- models/
+|   |   |-- staging/
+|   |   |-- intermediate/
+|   |   `-- marts/
+|   `-- tests/
+|-- data_cleaning.py
+|-- data_profiling.py
+|-- generate_keys.py
+|-- requirements-baseline.txt
+|-- requirements.txt
+|-- .gitignore
+`-- README.md
+```
+
+### Component Responsibilities
+
+| Component | Responsibility |
+|---|---|
+| Data Profiling | Source data exploration and quality assessment |
+| Data Cleaning | Source data preparation and validation |
+| patientflow_dbt | SQL transformations, data modeling, and testing |
+| ml/config | Feature definitions and experiment configuration |
+| ml/src | Machine learning and analytical workflows |
+| ml/tests | Automated Python regression tests |
+| dashboard | Interactive analytics and visualization |
+| dashboard/data | Exported aggregate analytical reports |
+| docs | Architecture and technical documentation |
+
+The modular project structure separates data preparation,
+analytics engineering, machine learning, validation,
+and presentation responsibilities.
+
+This separation supports maintainability, reproducibility,
+testing, and future project extensions.
+
+Private authentication keys, credentials, raw patient
+records, and generated model artifacts are not intended
+for inclusion in the public repository.
+
+## 18. Reproducibility and Installation
+
+PatientFlow AI separates the public dashboard
+environment from the full analytics and machine
+learning development environment.
+
+The project was developed and tested using
+Python 3.10.11 on Windows.
+
+### 18.1 Clone the Repository
+
+```powershell
+git clone https://github.com/PaktinunW/patientflow-ai.git
+cd patientflow-ai
+```
+
+### 18.2 Run the Dashboard Locally
+
+Create and activate a dedicated virtual environment.
+
+```powershell
+python -m venv .venv-dashboard
+.\.venv-dashboard\Scripts\Activate.ps1
+python -m pip install -r dashboard/requirements.txt
+python -m pip check
+```
+
+Launch the Streamlit application.
+
+```powershell
+python -m streamlit run dashboard/app.py
+```
+
+The dashboard uses exported aggregate reports
+included in the repository.
+
+Snowflake credentials and raw appointment records
+are not required to run the public dashboard.
+
+### 18.3 Full Analytics Environment
+
+Create a separate virtual environment using
+Python 3.10.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pip check
+```
+
+The full analytics workflow requires:
+
+- Access to the original public appointment dataset
+- A configured Snowflake account
+- Appropriate database and schema permissions
+- A configured dbt Snowflake profile
+- Secure authentication configuration
+- Source data preparation and loading
+
+Authentication credentials and private keys
+must remain outside the public repository.
+
+### 18.4 Analytics Engineering Validation
+
+After configuring Snowflake and loading the
+source data, run the following commands.
+
+```powershell
+cd patientflow_dbt
+dbt debug
+dbt build
+dbt docs generate
+dbt docs serve
+```
+
+The dbt documentation provides model descriptions,
+column documentation, and data lineage.
+
+### 18.5 Machine Learning Regression Tests
+
+From the repository root, run:
+
+```powershell
+python -m pytest ml/tests -q --tb=short
+```
+
+### 18.6 Validation Results
+
+| Validation Component | Result |
+|---|---:|
+| Python regression tests | 308 passed |
+| dbt data tests | 198 passed |
+| Total automated tests passed | 506 |
+| Failed tests | 0 |
+| Dependency consistency check | Passed |
+| Local dashboard verification | Passed |
+| Public dashboard verification | Passed |
+
+These results reflect the tested development
+environment and project version.
+
+Reproducing the complete analytical workflow
+requires equivalent source data, configuration,
+dependencies, and warehouse access.
+
+Passing automated tests does not establish
+clinical validity or production readiness.
+
+## 19. Limitations and Future Enhancements
+
+### 19.1 Data Limitations
+
+- The dataset represents historical medical appointments
+  collected in 2016.
+- The dataset does not represent the current operations
+  of any specific healthcare organization.
+- Historical feature availability and source timezone
+  cannot be independently verified.
+- Patient characteristics may not fully capture
+  socioeconomic or healthcare access barriers.
+- Observational associations do not establish causality.
+
+### 19.2 Machine Learning Limitations
+
+- Overall model discrimination remains modest.
+- Predictive performance may vary across patient groups.
+- Subgroup fairness disparities remain unresolved.
+- Late bookings are excluded from the day-before
+  prediction workflow.
+- A fixed probability threshold does not guarantee
+  a fixed outreach workload.
+- External validation has not been performed.
+
+### 19.3 Business and Operational Limitations
+
+- Financial benefits are based on hypothetical scenarios.
+- Intervention effectiveness has not been independently
+  established.
+- Actual outreach costs may differ across organizations.
+- The proposed workflow has not been evaluated through
+  a prospective operational trial.
+- The dashboard does not provide real-time predictions.
+
+### 19.4 Future Enhancements
+
+Potential extensions include:
+
+| Enhancement | Objective |
+|---|---|
+| External validation | Evaluate performance across healthcare systems |
+| Probability calibration | Improve probability reliability |
+| Capacity-based targeting | Align outreach volume with available resources |
+| Fairness mitigation | Investigate and reduce subgroup disparities |
+| Data drift monitoring | Detect changes in patient and scheduling patterns |
+| Model monitoring | Track predictive performance over time |
+| Automated data pipelines | Improve workflow orchestration |
+| CI/CD | Automate testing and deployment validation |
+| Model registry | Support model versioning and governance |
+| Prospective evaluation | Assess real-world intervention effectiveness |
+
+### 19.5 Research and Deployment Disclaimer
+
+PatientFlow AI is an independent educational and
+research portfolio project.
+
+It is not affiliated with Dana-Farber Cancer Institute
+or any other healthcare organization.
+
+The project is not intended for clinical diagnosis,
+treatment recommendations, or autonomous patient
+management.
+
+Any real-world implementation would require
+independent validation, privacy and security assessment,
+institutional governance, and appropriate human oversight.
+
+## 20. Author
+
+**Paktinun Worawittayarass**
+
+Healthcare Analytics | Business Analytics |
+Analytics Engineering | Artificial Intelligence
+
+### Technical Competencies Demonstrated
+
+- Python and SQL
+- Snowflake Cloud Data Warehouse
+- dbt Analytics Engineering
+- Data Quality and Governance
+- Machine Learning and Predictive Analytics
+- Explainable AI and SHAP
+- Responsible AI and Fairness Evaluation
+- Business Impact and Financial Simulation
+- Interactive Dashboard Development
+- Git and GitHub
+- Application Deployment
+
+### Project Links
+
+- [Live Interactive Dashboard](https://patientflow-ai.streamlit.app/)
+- [GitHub Repository](https://github.com/PaktinunW/patientflow-ai)
+- [GitHub Profile](https://github.com/PaktinunW)
+
+---
+
+PatientFlow AI | Healthcare Intelligence |
+Predictive Analytics | Responsible AI
