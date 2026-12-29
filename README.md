@@ -84,7 +84,13 @@ Streamlit Executive Dashboard
 
 ![PatientFlow AI dbt Lineage Graph](docs/images/dbt_lineage_graph.png)
 
-The lineage graph illustrates dependencies across the analytics engineering pipeline. The original diagram may not reflect the latest prediction eligibility model.
+The lineage graph illustrates dependencies across the
+analytics engineering pipeline, including all 13 dbt
+models and one data source.
+
+The updated architecture includes prediction eligibility
+validation and temporal dataset partitioning designed
+to mitigate temporal data leakage.
 
 ## 4. Technology Stack
 
