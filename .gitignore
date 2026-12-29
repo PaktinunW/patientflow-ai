@@ -63,3 +63,12 @@ ml/models/*
 
 # Generated experiment reports and manifests
 ml/reports/*/
+
+# Approved public dashboard reports
+!dashboard/data/experiment_results.csv
+!dashboard/data/final_test_metrics.csv
+!dashboard/data/threshold_results.csv
+!dashboard/data/patient_generalizability.csv
+!dashboard/data/fairness_disparities.csv
+!dashboard/data/shap_original_feature_importance.csv
+!dashboard/data/roi_scenarios.csv

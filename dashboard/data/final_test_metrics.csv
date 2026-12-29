@@ -1,0 +1,2 @@
+experiment_id,model_name,feature_set,evaluation_split,accuracy,precision,recall,f1,roc_auc,average_precision,brier_score,threshold,total_records,positive_rate,true_negative,false_positive,false_negative,true_positive,outreach_count,outreach_rate
+EXP-08,xgboost,extended,Testing,0.7027847726262776,0.3793503480278422,0.1818181818181818,0.2458184551775982,0.5991154359520814,0.3398968020312508,0.1922654939178277,0.4,13502,0.2664049770404385,8835,1070,2943,654,1724,0.1276847874388979

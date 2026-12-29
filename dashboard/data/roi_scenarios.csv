@@ -1,0 +1,4 @@
+scenario,appointment_value,outreach_unit_cost,intervention_effectiveness,expected_recovered_appointments,expected_random_recovered_appointments,recovered_contribution,total_outreach_cost,estimated_net_benefit,random_net_benefit,incremental_benefit_vs_random,outreach_only_roi_pct,break_even_effectiveness_pct,simulation_only
+Conservative,150,8,0.1,65.4,45.9282180417716,9810.0,13792,-3982.0,-6902.76729373426,2920.7672937342595,-28.87180974477958,14.059123343527013,True
+Base Case,250,5,0.2,130.8,91.8564360835432,32700.000000000004,8620,24080.000000000004,14344.1090208858,9735.890979114203,279.35034802784224,5.27217125382263,True
+Optimistic,400,3,0.3,196.2,137.78465412531477,78480.0,5172,73308.0,49941.86165012591,23366.13834987409,1417.401392111369,1.9770642201834865,True
