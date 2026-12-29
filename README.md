@@ -5,7 +5,7 @@
 
 An end-to-end healthcare analytics and machine learning portfolio project exploring how predictive intelligence can support patient appointment management, targeted outreach, and operational efficiency.
 
-**[Live Interactive Dashboard](https://patientflow-ai.streamlit.app/)** | **[GitHub Repository](https://github.com/PaktinunW/patientflow-ai)**
+[Live Interactive Dashboard](https://patientflow-ai.streamlit.app/) | [GitHub Repository](https://github.com/PaktinunW/patientflow-ai)
 
 ---
 
