@@ -309,6 +309,7 @@ def test_model_probability_preserved(
     ).tolist()
 
 
+
 def test_multiple_model_artifacts(
     output_directories,
     ranked_results,
@@ -321,8 +322,21 @@ def test_multiple_model_artifacts(
         for number in range(1, 9)
     }
 
+    results = ranked_results.iloc[
+        [0] * len(pipelines)
+    ].copy().reset_index(drop=True)
+
+    results["experiment_id"] = list(
+        pipelines.keys()
+    )
+
+    if "rank" in results.columns:
+        results["rank"] = range(
+            1, len(pipelines) + 1
+        )
+
     _, model_directory = runner.save_experiment_results(
-        ranked_results,
+        results,
         pipelines,
         "test-run",
     )
@@ -330,6 +344,12 @@ def test_multiple_model_artifacts(
     assert len(
         list(model_directory.glob("*.joblib"))
     ) == 8
+
+    assert {
+        path.stem
+        for path in model_directory.glob("*.joblib")
+    } == set(pipelines)
+
 
 
 def test_overwrite_prevention(
@@ -701,3 +721,497 @@ def test_cli_help(monkeypatch, capsys):
     output = capsys.readouterr().out
 
     assert "--execute" in output
+
+
+def test_completion_manifest(
+    output_directories,
+    ranked_results,
+    fitted_pipelines,
+):
+    import json
+
+    run_id = "manifest-test-run"
+
+    report_path, model_directory = (
+        runner.save_experiment_results(
+            ranked_results,
+            fitted_pipelines,
+            run_id,
+        )
+    )
+
+    manifest_path = (
+        report_path.parent / "manifest.json"
+    )
+
+    assert manifest_path.is_file()
+
+    manifest = json.loads(
+        manifest_path.read_text(
+            encoding="utf-8"
+        )
+    )
+
+    assert manifest["schema_version"] == 1
+    assert manifest["run_id"] == run_id
+    assert manifest["status"] == "completed"
+
+    assert manifest["experiment_count"] == len(
+        fitted_pipelines
+    )
+
+    assert set(
+        manifest["experiment_ids"]
+    ) == set(fitted_pipelines)
+
+    assert manifest["report_file"] == (
+        "experiment_results.csv"
+    )
+
+    assert manifest["evaluation_split"] == (
+        "Validation"
+    )
+
+    assert manifest["final_testing_performed"] is False
+
+    assert manifest["completed_at_utc"]
+
+    expected_models = {
+        f"{experiment_id}.joblib"
+        for experiment_id in fitted_pipelines
+    }
+
+    assert set(
+        manifest["model_files"]
+    ) == expected_models
+
+    assert report_path.is_file()
+
+    for model_name in expected_models:
+        assert (
+            model_directory / model_name
+        ).is_file()
+
+
+
+@pytest.mark.parametrize(
+    "run_id",
+    [
+        "",
+        "../invalid",
+        "..",
+        "invalid/run",
+        "invalid\\run",
+        "invalid run",
+        "invalid:run",
+        None,
+    ],
+)
+def test_artifact_invalid_run_id(
+    output_directories,
+    ranked_results,
+    fitted_pipelines,
+    run_id,
+):
+    with pytest.raises(
+        ValueError,
+        match="Invalid run ID",
+    ):
+        runner.save_experiment_results(
+            ranked_results,
+            fitted_pipelines,
+            run_id,
+        )
+
+
+def test_artifact_empty_results(
+    output_directories,
+    ranked_results,
+    fitted_pipelines,
+):
+    empty_results = ranked_results.iloc[0:0].copy()
+
+    with pytest.raises(
+        ValueError,
+        match="Experiment results are empty",
+    ):
+        runner.save_experiment_results(
+            empty_results,
+            fitted_pipelines,
+            "empty-results-run",
+        )
+
+
+def test_artifact_empty_pipelines(
+    output_directories,
+    ranked_results,
+):
+    with pytest.raises(
+        ValueError,
+        match="No fitted pipelines",
+    ):
+        runner.save_experiment_results(
+            ranked_results,
+            {},
+            "empty-pipelines-run",
+        )
+
+
+def test_artifact_missing_experiment_id(
+    output_directories,
+    ranked_results,
+    fitted_pipelines,
+):
+    invalid_results = ranked_results.drop(
+        columns=["experiment_id"]
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Missing experiment_id column",
+    ):
+        runner.save_experiment_results(
+            invalid_results,
+            fitted_pipelines,
+            "missing-id-run",
+        )
+
+
+def test_artifact_duplicate_experiment_ids(
+    output_directories,
+    ranked_results,
+    fitted_pipelines,
+):
+    duplicate_results = ranked_results.iloc[
+        [0, 0]
+    ].copy()
+
+    with pytest.raises(
+        ValueError,
+        match="Duplicate experiment IDs",
+    ):
+        runner.save_experiment_results(
+            duplicate_results,
+            fitted_pipelines,
+            "duplicate-id-run",
+        )
+
+
+def test_artifact_invalid_experiment_id(
+    output_directories,
+    ranked_results,
+    fitted_pipelines,
+):
+    invalid_results = ranked_results.copy()
+
+    invalid_results["experiment_id"] = "../invalid"
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid experiment ID",
+    ):
+        runner.save_experiment_results(
+            invalid_results,
+            fitted_pipelines,
+            "invalid-id-run",
+        )
+
+
+def test_artifact_mismatched_experiment_ids(
+    output_directories,
+    ranked_results,
+    fitted_pipelines,
+):
+    invalid_results = ranked_results.copy()
+
+    invalid_results["experiment_id"] = "EXP-999"
+
+    with pytest.raises(
+        ValueError,
+        match="Experiment results and fitted pipelines do not match",
+    ):
+        runner.save_experiment_results(
+            invalid_results,
+            fitted_pipelines,
+            "mismatched-id-run",
+        )
+
+    assert not (
+        runner.MODELS_DIR / "mismatched-id-run"
+    ).exists()
+
+    assert not (
+        runner.REPORTS_DIR / "mismatched-id-run"
+    ).exists()
+
+
+
+def assert_transaction_clean(run_id):
+    """Verify that failed runs leave no artifacts."""
+
+    assert not (
+        runner.MODELS_DIR / run_id
+    ).exists()
+
+    assert not (
+        runner.REPORTS_DIR / run_id
+    ).exists()
+
+    assert not list(
+        runner.MODELS_DIR.glob(".staging-*")
+    )
+
+    assert not list(
+        runner.REPORTS_DIR.glob(".staging-*")
+    )
+
+
+def test_rollback_model_serialization(
+    output_directories,
+    ranked_results,
+    fitted_pipelines,
+    monkeypatch,
+):
+    run_id = "rollback-model-run"
+
+    def failing_dump(model, path, **kwargs):
+        path.write_bytes(b"partial model")
+
+        raise OSError("Simulated model failure")
+
+    monkeypatch.setattr(
+        runner.joblib,
+        "dump",
+        failing_dump,
+    )
+
+    with pytest.raises(
+        OSError,
+        match="Simulated model failure",
+    ):
+        runner.save_experiment_results(
+            ranked_results,
+            fitted_pipelines,
+            run_id,
+        )
+
+    assert_transaction_clean(run_id)
+
+
+def test_rollback_report_serialization(
+    output_directories,
+    ranked_results,
+    fitted_pipelines,
+    monkeypatch,
+):
+    run_id = "rollback-report-run"
+
+    def failing_csv(self, path, **kwargs):
+        path.write_text(
+            "partial report",
+            encoding="utf-8",
+        )
+
+        raise OSError("Simulated report failure")
+
+    monkeypatch.setattr(
+        type(ranked_results),
+        "to_csv",
+        failing_csv,
+    )
+
+    with pytest.raises(
+        OSError,
+        match="Simulated report failure",
+    ):
+        runner.save_experiment_results(
+            ranked_results,
+            fitted_pipelines,
+            run_id,
+        )
+
+    assert_transaction_clean(run_id)
+
+
+def test_rollback_manifest_serialization(
+    output_directories,
+    ranked_results,
+    fitted_pipelines,
+    monkeypatch,
+):
+    run_id = "rollback-manifest-run"
+
+    def failing_manifest(data, file, **kwargs):
+        file.write("partial manifest")
+
+        raise OSError("Simulated manifest failure")
+
+    monkeypatch.setattr(
+        runner.json,
+        "dump",
+        failing_manifest,
+    )
+
+    with pytest.raises(
+        OSError,
+        match="Simulated manifest failure",
+    ):
+        runner.save_experiment_results(
+            ranked_results,
+            fitted_pipelines,
+            run_id,
+        )
+
+    assert_transaction_clean(run_id)
+
+
+def test_rollback_manifest_publication(
+    output_directories,
+    ranked_results,
+    fitted_pipelines,
+    monkeypatch,
+):
+    run_id = "rollback-publication-run"
+
+    original_rename = runner.Path.rename
+
+    def failing_rename(self, target):
+        if self.name == "manifest.json":
+            raise OSError(
+                "Simulated publication failure"
+            )
+
+        return original_rename(self, target)
+
+    monkeypatch.setattr(
+        runner.Path,
+        "rename",
+        failing_rename,
+    )
+
+    with pytest.raises(
+        OSError,
+        match="Simulated publication failure",
+    ):
+        runner.save_experiment_results(
+            ranked_results,
+            fitted_pipelines,
+            run_id,
+        )
+
+    assert_transaction_clean(run_id)
+
+
+
+@pytest.mark.parametrize(
+    "existing_directory",
+    ["models", "reports", "both"],
+)
+def test_collision_preserves_existing_artifacts(
+    output_directories,
+    ranked_results,
+    fitted_pipelines,
+    existing_directory,
+):
+    run_id = "collision-protection-run"
+
+    model_directory = runner.MODELS_DIR / run_id
+    report_directory = runner.REPORTS_DIR / run_id
+
+    existing_files = {}
+
+    if existing_directory in ["models", "both"]:
+        model_directory.mkdir(
+            parents=True,
+            exist_ok=False,
+        )
+
+        model_path = model_directory / "existing.joblib"
+        model_path.write_bytes(b"existing model")
+
+        existing_files[model_path] = b"existing model"
+
+    if existing_directory in ["reports", "both"]:
+        report_directory.mkdir(
+            parents=True,
+            exist_ok=False,
+        )
+
+        report_path = (
+            report_directory / "experiment_results.csv"
+        )
+
+        report_path.write_bytes(b"existing report")
+
+        existing_files[report_path] = b"existing report"
+
+    with pytest.raises(
+        FileExistsError,
+        match="Experiment run already exists",
+    ):
+        runner.save_experiment_results(
+            ranked_results,
+            fitted_pipelines,
+            run_id,
+        )
+
+    for path, original_content in existing_files.items():
+        assert path.is_file()
+        assert path.read_bytes() == original_content
+
+    assert model_directory.exists() == (
+        existing_directory in ["models", "both"]
+    )
+
+    assert report_directory.exists() == (
+        existing_directory in ["reports", "both"]
+    )
+
+    assert not list(
+        runner.MODELS_DIR.glob(".staging-*")
+    )
+
+    assert not list(
+        runner.REPORTS_DIR.glob(".staging-*")
+    )
+
+
+
+@pytest.mark.parametrize(
+    "run_id",
+    [
+        "CON",
+        "PRN",
+        "AUX",
+        "NUL",
+        *[f"COM{i}" for i in range(1, 10)],
+        *[f"LPT{i}" for i in range(1, 10)],
+        "con",
+        "nul",
+        "Com1",
+        "Lpt9",
+    ],
+)
+def test_windows_reserved_run_id(
+    output_directories,
+    ranked_results,
+    fitted_pipelines,
+    run_id,
+):
+    with pytest.raises(
+        ValueError,
+        match="Invalid run ID",
+    ):
+        runner.save_experiment_results(
+            ranked_results,
+            fitted_pipelines,
+            run_id,
+        )
+
+    assert not list(
+        runner.MODELS_DIR.glob(".staging-*")
+    )
+
+    assert not list(
+        runner.REPORTS_DIR.glob(".staging-*")
+    )
