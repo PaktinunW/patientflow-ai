@@ -55,6 +55,9 @@ def validate_dataset(df, config):
         split_column,
         *config["identifiers"],
         *config["temporal_columns"],
+        "PREDICTION_AT",
+        "PREDICTION_ELIGIBILITY_STATUS",
+        "SAME_DAY_APPOINTMENT",
     }
 
     for feature_set in config["feature_sets"].values():
@@ -102,6 +105,69 @@ def validate_dataset(df, config):
     if actual_splits != expected_splits:
         raise ValueError(
             f"Unexpected dataset splits: {actual_splits}"
+        )
+
+    # Validate prediction eligibility.
+    eligible = (
+        df["PREDICTION_ELIGIBILITY_STATUS"]
+        .eq("Eligible")
+        .fillna(False)
+    )
+
+    if not eligible.all():
+        raise ValueError(
+            "Ineligible appointments detected."
+        )
+
+    # Validate temporal metadata.
+    scheduled_at = pd.to_datetime(
+        df["SCHEDULED_AT"], errors="raise"
+    )
+
+    appointment_date = pd.to_datetime(
+        df["APPOINTMENT_DATE"], errors="raise"
+    )
+
+    prediction_at = pd.to_datetime(
+        df["PREDICTION_AT"], errors="raise"
+    )
+
+    if (
+        scheduled_at.isna().any()
+        or appointment_date.isna().any()
+        or prediction_at.isna().any()
+    ):
+        raise ValueError(
+            "Missing temporal metadata detected."
+        )
+
+    # Prediction must occur at 08:00 on the previous day.
+    expected_prediction_at = (
+        appointment_date.dt.normalize()
+        - pd.Timedelta(days=1)
+        + pd.Timedelta(hours=8)
+    )
+
+    if not prediction_at.eq(expected_prediction_at).all():
+        raise ValueError(
+            "Invalid prediction timestamps detected."
+        )
+
+    if (scheduled_at > prediction_at).any():
+        raise ValueError(
+            "Late booking appointments detected."
+        )
+
+    # Same-day appointments must not enter the ML dataset.
+    valid_same_day = (
+        df["SAME_DAY_APPOINTMENT"]
+        .eq(0)
+        .fillna(False)
+    )
+
+    if not valid_same_day.all():
+        raise ValueError(
+            "Same-day appointments detected."
         )
 
     print("Dataset validation: PASS")

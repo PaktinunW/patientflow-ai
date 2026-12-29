@@ -1,13 +1,13 @@
 # PatientFlow AI
 # Machine Learning Feature Configuration
 
-version: 1
+version: 2
 
 project_name: patientflow_ai
 
 prediction:
   task: binary_classification
-  prediction_time: appointment_booking
+  prediction_time: day_before_appointment_0800
   target: NO_SHOW_FLAG
   positive_class: 1
   negative_class: 0
@@ -30,6 +30,7 @@ identifiers:
 temporal_columns:
   - SCHEDULED_AT
   - APPOINTMENT_DATE
+  - PREDICTION_AT
 
 feature_sets:
 
@@ -42,8 +43,7 @@ feature_sets:
     categorical:
       - APPOINTMENT_WEEKDAY
 
-    binary:
-      - SAME_DAY_APPOINTMENT
+    binary: []
 
   extended:
 
@@ -65,18 +65,20 @@ feature_sets:
       - DIABETES
       - ALCOHOLISM
       - HAS_CHRONIC_CONDITION
-      - SAME_DAY_APPOINTMENT
 
 excluded_features:
   - APPOINTMENT_ID
   - PATIENT_ID
   - SCHEDULED_AT
   - APPOINTMENT_DATE
+  - PREDICTION_AT
+  - PREDICTION_ELIGIBILITY_STATUS
   - DATASET_SPLIT
   - NO_SHOW_FLAG
   - SMS_RECEIVED
   - APPOINTMENT_MONTH
   - AGE_GROUP
+  - SAME_DAY_APPOINTMENT
 
 evaluation:
 
