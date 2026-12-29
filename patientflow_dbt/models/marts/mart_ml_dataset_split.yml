@@ -5,53 +5,70 @@ models:
     description: >
       Appointment-level machine learning dataset containing
       candidate predictors, a binary no-show target,
-      and chronological dataset assignments.
+      prediction metadata, and chronological dataset assignments.
 
-      The model inherits 21 columns from
-      mart_ml_training_dataset and adds dataset_split.
+      The model inherits 24 columns from
+      mart_ml_prediction_eligibility.
 
-      Dataset assignments are based on appointment dates
-      rather than random sampling.
+      The prediction reference is 08:00 AM on the
+      calendar day before the scheduled appointment.
 
-      Training includes appointments before 2016-05-25.
+      Only appointments booked at or before prediction_at
+      and assigned to Training, Validation, or Testing
+      are included in this model.
+
+      Training includes appointments before 2016-05-24.
       Validation includes appointments from 2016-05-25
-      through 2016-06-01.
+      through 2016-05-31.
       Testing includes appointments from 2016-06-02 onward.
 
-      Null appointment dates are assigned to Invalid
-      and are expected to fail data quality validation.
+      Eligible appointments on 2016-05-24 and 2016-06-01
+      are excluded as Boundary Gap records.
 
-      The validated dataset contains 110521 appointments,
-      including 71369 training records,
-      17166 validation records,
-      and 21986 testing records.
+      Late Booking, Boundary Gap, and Invalid records
+      remain available in mart_ml_prediction_eligibility
+      for reconciliation and operational analysis.
 
-      These counts describe the current dataset snapshot
+      The historical simulation produced 62194 appointments,
+      including 40872 training records,
+      7820 validation records,
+      and 13502 testing records.
+
+      These counts are historical simulation results
       and are not universal requirements for future datasets.
 
       Patients may appear in multiple dataset partitions.
       This is an appointment-level temporal split,
       not a patient-disjoint split.
 
-      Some validation and testing appointments were booked
-      before their respective appointment-date boundaries.
+      Boundary gaps assume appointment outcomes become
+      available by the end of the appointment date.
 
-      Appointment-date splitting does not guarantee
-      booking-time temporal isolation or eliminate
-      all potential data leakage.
+      Source timestamps are assumed to use a consistent
+      local time reference. The original timezone cannot
+      be independently verified.
 
       Historical feature availability must be assessed
-      against the intended booking-time prediction reference.
+      against prediction_at.
+
+      Appointment rescheduling history and historical
+      patient feature availability cannot be independently
+      verified from the source dataset.
 
       Model preprocessing must be fitted using training
       data only. Validation data supports model selection
       and threshold optimization. Testing data is reserved
       for final model evaluation.
 
+      Aggregate testing target statistics were inspected
+      during the initial temporal leakage audit.
+      Further test outcome analysis is deferred until
+      final model evaluation.
+
       Patient identifiers, appointment identifiers,
-      raw temporal metadata, the target variable,
-      and dataset assignments are excluded from direct
-      model predictors.
+      raw temporal metadata, prediction metadata,
+      the target variable, and dataset assignments
+      are excluded from direct model predictors.
 
       Subgroup fairness, patient generalizability,
       and operational suitability must be evaluated
@@ -79,8 +96,8 @@ models:
       - name: scheduled_at
         description: >
           Timestamp when the appointment was booked.
-          Represents the intended prediction reference.
-          Used for temporal analysis and feature derivation.
+          Used to establish appointment availability
+          at prediction_at.
           Excluded from direct model predictors.
         data_tests:
           - not_null
@@ -88,9 +105,9 @@ models:
       - name: appointment_date
         description: >
           Scheduled medical appointment date.
-          Determines chronological dataset assignment.
-          Retained for temporal analysis and feature
-          derivation rather than direct prediction.
+          Used to derive prediction_at and determine
+          chronological dataset assignment.
+          Excluded from direct model predictors.
         data_tests:
           - not_null
 
@@ -124,13 +141,13 @@ models:
       - name: hypertension
         description: >
           Recorded hypertension indicator.
-          Historical availability at booking time
+          Historical availability at prediction_at
           cannot be independently verified.
 
       - name: diabetes
         description: >
           Recorded diabetes indicator.
-          Historical availability at booking time
+          Historical availability at prediction_at
           cannot be independently verified.
 
       - name: alcoholism
@@ -164,7 +181,7 @@ models:
           Calendar days between appointment booking
           and the scheduled appointment date.
           Assumes the recorded appointment date
-          was available at booking time.
+          was known at prediction_at.
 
       - name: age_group
         description: >
@@ -172,6 +189,7 @@ models:
           Categories are 0-17, 18-34, 35-49,
           50-64, and 65+.
           Supports subgroup and fairness analysis.
+          Excluded from direct model predictors.
 
       - name: appointment_weekday
         description: >
@@ -181,9 +199,9 @@ models:
       - name: appointment_month
         description: >
           Calendar month of the scheduled appointment.
-          Candidate scheduling predictor.
           Subject to temporal distribution changes
           and limited historical coverage.
+          Excluded from the current model predictors.
 
       - name: scheduled_hour
         description: >
@@ -195,8 +213,18 @@ models:
         description: >
           Binary indicator identifying appointments
           booked for the same calendar day.
-          1 indicates same-day booking.
-          0 indicates a later appointment date.
+
+          Expected to be zero for all eligible appointments
+          under the day-before prediction design.
+
+          Retained for traceability and validation.
+          Excluded from the intended model predictors.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0]
+                quote: false
 
       - name: no_show_flag
         description: >
@@ -212,17 +240,41 @@ models:
                 values: [0, 1]
                 quote: false
 
+      - name: prediction_at
+        description: >
+          Prediction reference timestamp at 08:00 AM
+          on the calendar day before appointment_date.
+
+          Stored as TIMESTAMP_NTZ.
+          Retained for temporal validation and audit.
+          Excluded from direct model predictors.
+        data_tests:
+          - not_null
+
+      - name: prediction_eligibility_status
+        description: >
+          Operational prediction eligibility status.
+
+          Only Eligible appointments are included
+          in this machine learning dataset.
+
+          Excluded from direct model predictors.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Eligible
+
       - name: dataset_split
         description: >
-          Chronological dataset assignment based
-          on appointment_date.
+          Chronological machine learning partition
+          based on appointment_date and eligibility
+          at prediction_at.
 
-          Training: before 2016-05-25.
-          Validation: 2016-05-25 through 2016-06-01.
+          Training: before 2016-05-24.
+          Validation: 2016-05-25 through 2016-05-31.
           Testing: 2016-06-02 onward.
-
-          Null appointment dates are assigned to Invalid,
-          which is not an accepted dataset partition.
 
           Used for model development and evaluation.
           Strictly excluded from model predictors.

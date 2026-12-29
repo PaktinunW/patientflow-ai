@@ -1,34 +1,20 @@
-
 {{ config(materialized='table') }}
 
-WITH training_data AS (
+WITH eligible_dataset AS (
 
     SELECT *
-    FROM {{ ref('mart_ml_training_dataset') }}
 
-),
+    FROM {{ ref('mart_ml_prediction_eligibility') }}
 
-split_assignment AS (
+    WHERE prediction_eligibility_status = 'Eligible'
 
-    SELECT
-        *,
-
-        CASE
-            WHEN appointment_date IS NULL
-                THEN 'Invalid'
-
-            WHEN appointment_date < '2016-05-25'
-                THEN 'Training'
-
-            WHEN appointment_date < '2016-06-02'
-                THEN 'Validation'
-
-            ELSE 'Testing'
-        END AS dataset_split
-
-    FROM training_data
+        AND dataset_split IN (
+            'Training',
+            'Validation',
+            'Testing'
+        )
 
 )
 
 SELECT *
-FROM split_assignment
+FROM eligible_dataset

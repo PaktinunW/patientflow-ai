@@ -1,4 +1,3 @@
-
 WITH dataset AS (
 
     SELECT
@@ -92,6 +91,10 @@ actual AS (
 
         COUNT_IF(
             patient_exposure_status IS NULL
+            OR patient_exposure_status NOT IN (
+                'Seen in Training',
+                'Unseen in Training'
+            )
         ) AS invalid_classifications
 
     FROM classified
@@ -124,4 +127,4 @@ WHERE e.dataset_split IS NULL
     OR a.actual_records <> a.unique_appointments
     OR e.expected_patients <> a.actual_patients
     OR e.expected_no_shows <> a.actual_no_shows
-    OR a.invalid_classifications <> 0
+    OR COALESCE(a.invalid_classifications, 0) <> 0

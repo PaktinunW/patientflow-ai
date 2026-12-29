@@ -1,11 +1,18 @@
-
 WITH source_data AS (
 
     SELECT
         appointment_id,
         COUNT(*) AS record_count
 
-    FROM {{ ref('mart_ml_training_dataset') }}
+    FROM {{ ref('mart_ml_prediction_eligibility') }}
+
+    WHERE prediction_eligibility_status = 'Eligible'
+
+        AND dataset_split IN (
+            'Training',
+            'Validation',
+            'Testing'
+        )
 
     GROUP BY appointment_id
 
@@ -51,6 +58,7 @@ reconciliation AS (
                 THEN 'Duplicate Appointment'
 
             ELSE 'Matched'
+
         END AS reconciliation_status
 
     FROM source_data AS s

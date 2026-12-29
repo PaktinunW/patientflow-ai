@@ -1,0 +1,163 @@
+version: 2
+
+models:
+  - name: mart_ml_prediction_eligibility
+    description: >
+      Appointment-level prediction eligibility and
+      temporal dataset assignment model.
+
+      Retains all records from mart_ml_training_dataset
+      without filtering or removing appointments.
+
+      The prediction reference is 08:00 AM on the
+      calendar day before the scheduled appointment.
+
+      Appointments booked at or before prediction_at
+      are eligible for prediction.
+
+      Appointments booked after prediction_at
+      are classified as Late Booking.
+
+      Appointments with missing booking timestamps
+      or appointment dates are classified as Invalid.
+
+      Eligible appointments are assigned to chronological
+      Training, Validation, Testing, or Boundary Gap groups.
+
+      Training includes appointments before 2016-05-24.
+      Validation includes appointments from 2016-05-25
+      through 2016-05-31.
+      Testing includes appointments from 2016-06-02 onward.
+
+      Eligible appointments on 2016-05-24 and 2016-06-01
+      are assigned to Boundary Gap.
+
+      Boundary Gap appointments remain eligible for
+      operational prediction but are excluded from
+      machine learning experiments.
+
+      Boundary gaps assume appointment outcomes become
+      available by the end of the appointment date.
+
+      Source timestamps are assumed to use a consistent
+      local time reference. The original timezone and
+      historical feature availability cannot be
+      independently verified.
+
+      The model inherits 21 source columns and adds
+      prediction_at, prediction_eligibility_status,
+      and dataset_split.
+
+      Prediction metadata and dataset assignments
+      are excluded from direct model predictors.
+
+    columns:
+      - name: appointment_id
+        description: >
+          Unique appointment identifier retained
+          for traceability and reconciliation.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: patient_id
+        description: >
+          Patient identifier retained for patient
+          generalizability and subgroup analysis.
+        data_tests:
+          - not_null
+
+      - name: scheduled_at
+        description: >
+          Original appointment booking timestamp.
+          Used to determine whether the appointment
+          existed at prediction_at.
+        data_tests:
+          - not_null
+
+      - name: appointment_date
+        description: >
+          Scheduled appointment date used to derive
+          prediction_at and chronological assignments.
+        data_tests:
+          - not_null
+
+      - name: prediction_at
+        description: >
+          Prediction reference timestamp at 08:00 AM
+          on the calendar day before appointment_date.
+
+          Stored as TIMESTAMP_NTZ.
+
+          Retained for temporal validation and audit.
+          Excluded from direct model predictors.
+        data_tests:
+          - not_null
+
+      - name: prediction_eligibility_status
+        description: >
+          Operational prediction eligibility status.
+
+          Eligible indicates that the appointment
+          was booked at or before prediction_at.
+
+          Late Booking indicates that the appointment
+          was booked after prediction_at.
+
+          Invalid indicates missing temporal information.
+
+          Excluded from direct model predictors.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Eligible
+                  - Late Booking
+                  - Invalid
+
+      - name: dataset_split
+        description: >
+          Chronological experiment assignment
+          or exclusion classification.
+
+          Training, Validation, and Testing are
+          machine learning experiment partitions.
+
+          Boundary Gap identifies eligible appointments
+          excluded to support temporal isolation.
+
+          Late Booking identifies appointments
+          unavailable at the prediction reference.
+
+          Invalid identifies records with missing
+          temporal information.
+
+          Excluded from direct model predictors.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Training
+                  - Validation
+                  - Testing
+                  - Boundary Gap
+                  - Late Booking
+                  - Invalid
+
+      - name: no_show_flag
+        description: >
+          Original binary supervised learning target.
+
+          1 indicates a missed appointment.
+          0 indicates an attended appointment.
+
+          Available after the appointment outcome.
+          Strictly excluded from model predictors.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false

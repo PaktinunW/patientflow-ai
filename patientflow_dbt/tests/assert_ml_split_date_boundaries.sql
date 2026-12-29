@@ -1,5 +1,4 @@
-
-WITH split_data AS (
+WITH dataset AS (
 
     SELECT
         appointment_id,
@@ -11,7 +10,7 @@ WITH split_data AS (
 )
 
 SELECT *
-FROM split_data
+FROM dataset
 
 WHERE appointment_date IS NULL
 
@@ -25,18 +24,23 @@ WHERE appointment_date IS NULL
 
     OR (
         dataset_split = 'Training'
-        AND appointment_date >= '2016-05-25'
+        AND appointment_date >= DATE '2016-05-24'
     )
 
     OR (
         dataset_split = 'Validation'
         AND (
-            appointment_date < '2016-05-25'
-            OR appointment_date >= '2016-06-02'
+            appointment_date < DATE '2016-05-25'
+            OR appointment_date >= DATE '2016-06-01'
         )
     )
 
     OR (
         dataset_split = 'Testing'
-        AND appointment_date < '2016-06-02'
+        AND appointment_date < DATE '2016-06-02'
+    )
+
+    OR appointment_date IN (
+        DATE '2016-05-24',
+        DATE '2016-06-01'
     )
